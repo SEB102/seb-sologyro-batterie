@@ -6,17 +6,21 @@
     sortie.connect(ctx.destination);
 
     // Réverbe réglable : réponse impulsionnelle stéréo (bruit décroissant, ~0,9 s), mélangée au son direct. Valeur 0..1 (0 = aucune).
-    let reverbeEnvoi = null, salleConv = null;
+    let reverbeEnvoi = null, salleConv = null, salleAucune = false, niveau = 0.4;
     if (ctx.createConvolver) {
       const dur = 0.9, n = Math.floor(ctx.sampleRate * dur), ir = ctx.createBuffer(2, n, ctx.sampleRate);
       for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { lp += (0.6 - 0.45 * i / n) * ((Math.random() * 2 - 1) - lp); x[i] = i < 0.02 * ctx.sampleRate ? 0 : 1.6 * lp * Math.pow(1 - i / n, 2.5); } }   // salle courte, sombre, léger retard initial
       const conv = ctx.createConvolver(); conv.buffer = ir; salleConv = conv;
-      reverbeEnvoi = ctx.createGain(); reverbeEnvoi.gain.value = 0.25 * 0.8;      // valeur modérée par défaut : 25 %
+      reverbeEnvoi = ctx.createGain(); reverbeEnvoi.gain.value = 0.4 * 0.8;      // valeur par défaut : 40 %
       sortie.connect(conv); conv.connect(reverbeEnvoi); reverbeEnvoi.connect(ctx.destination);
     }
     // Vraie réponse de salle (fichier ir-<nom>.wav) ; en cas d'échec on garde le bruit décroissant de secours
-    const salle = (nom) => { if (!salleConv) return; fetch('ir-' + nom + '.wav').then(x => x.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { salleConv.buffer = buf; }).catch(() => {}); };
-    const reverbe = (x) => { if (reverbeEnvoi) reverbeEnvoi.gain.value = Math.max(0, Math.min(1, x)) * 0.8; };
+    const salle = (nom) => {
+      salleAucune = nom === 'aucune'; if (reverbeEnvoi) reverbeEnvoi.gain.value = salleAucune ? 0 : niveau * 0.8;
+      if (salleAucune || !salleConv) return;
+      fetch('ir-' + nom + '.wav').then(x => x.arrayBuffer()).then(b => ctx.decodeAudioData(b)).then(buf => { salleConv.buffer = buf; }).catch(() => {});
+    };
+    const reverbe = (x) => { niveau = Math.max(0, Math.min(1, x)); if (reverbeEnvoi) reverbeEnvoi.gain.value = salleAucune ? 0 : niveau * 0.8; };
 
     // Bruit blanc réutilisé (2 s)
     const bruit = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
