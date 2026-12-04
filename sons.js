@@ -5,11 +5,11 @@
     sortie.threshold.value = -10; sortie.ratio.value = 4;
     sortie.connect(ctx.destination);
 
-    // Réverbe réglable : réponse impulsionnelle stéréo (bruit décroissant, ~1,8 s), mélangée au son direct. Valeur 0..1 (0 = aucune).
+    // Réverbe réglable : réponse impulsionnelle stéréo (bruit décroissant, ~0,9 s), mélangée au son direct. Valeur 0..1 (0 = aucune).
     let reverbeEnvoi = null;
     if (ctx.createConvolver) {
-      const dur = 1.8, n = Math.floor(ctx.sampleRate * dur), ir = ctx.createBuffer(2, n, ctx.sampleRate);
-      for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5); }
+      const dur = 0.9, n = Math.floor(ctx.sampleRate * dur), ir = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); let lp = 0; for (let i = 0; i < n; i++) { lp += (0.6 - 0.45 * i / n) * ((Math.random() * 2 - 1) - lp); x[i] = i < 0.02 * ctx.sampleRate ? 0 : 1.6 * lp * Math.pow(1 - i / n, 2.5); } }   // salle courte, sombre, léger retard initial
       const conv = ctx.createConvolver(); conv.buffer = ir;
       reverbeEnvoi = ctx.createGain(); reverbeEnvoi.gain.value = 0.25 * 0.8;      // valeur modérée par défaut : 25 %
       sortie.connect(conv); conv.connect(reverbeEnvoi); reverbeEnvoi.connect(ctx.destination);
