@@ -5,6 +5,17 @@
     sortie.threshold.value = -10; sortie.ratio.value = 4;
     sortie.connect(ctx.destination);
 
+    // Réverbe réglable : réponse impulsionnelle stéréo (bruit décroissant, ~1,8 s), mélangée au son direct. Valeur 0..1 (0 = aucune).
+    let reverbeEnvoi = null;
+    if (ctx.createConvolver) {
+      const dur = 1.8, n = Math.floor(ctx.sampleRate * dur), ir = ctx.createBuffer(2, n, ctx.sampleRate);
+      for (let c = 0; c < 2; c++) { const x = ir.getChannelData(c); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.5); }
+      const conv = ctx.createConvolver(); conv.buffer = ir;
+      reverbeEnvoi = ctx.createGain(); reverbeEnvoi.gain.value = 0.25 * 0.8;      // valeur modérée par défaut : 25 %
+      sortie.connect(conv); conv.connect(reverbeEnvoi); reverbeEnvoi.connect(ctx.destination);
+    }
+    const reverbe = (x) => { if (reverbeEnvoi) reverbeEnvoi.gain.value = Math.max(0, Math.min(1, x)) * 0.8; };
+
     // Bruit blanc réutilisé (2 s)
     const bruit = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = bruit.getChannelData(0);
@@ -145,7 +156,7 @@
       'Wobble « Ho » (fermé)': voix([[400, 1], [780, 0.7], [2800, 0.15]]),
     };
 
-    return { grosseCaisse, cymbale, instruments };
+    return { grosseCaisse, cymbale, instruments, reverbe };
   }
   racine.creerSons = creerSons;
 })(this);

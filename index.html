@@ -75,6 +75,7 @@
   <button id="apprendre" class="secondaire">Apprentissage</button>
   <button id="enregistrement" class="secondaire">Envoyer l'enregistrement</button>
   <label>Sensibilité <input type="range" id="seuil" min="0" max="100" step="1"> <span id="vseuil"></span></label>
+  <label>Réverbe <input type="range" id="reverbe" min="0" max="100" step="1" value="25"> <span id="vreverbe">25 %</span></label>
   <button id="noir" class="secondaire">Écran noir verrouillé (appui long 2 s pour revenir)</button>
 </div>
 
@@ -89,7 +90,7 @@ window.onerror = (msg, src, ligne) => montrerErreur(`${msg} (${(src || '').split
 window.onunhandledrejection = (e) => montrerErreur(e.reason && e.reason.message || e.reason);
 </script>
 <script src="detecteur.js?v=20261023ad"></script>
-<script src="sons.js?v=20261023ad"></script>
+<script src="sons.js?v=20261204a"></script>
 <script src="gestes.js?v=20261023ad"></script>
 <script src="apprentissage.js?v=20261023ad"></script>
 <script src="gestes-defaut.js?v=20261023ad"></script>
@@ -109,6 +110,15 @@ const sauver = () => { try { localStorage.setItem('gyro-batterie', JSON.stringif
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
 const ctx = new AudioContext({ latencyHint: 'interactive' });
 const sons = creerSons(ctx);
+{ // Réverbe réglable (curseur « Réverbe »), mémorisée
+  const rv = document.getElementById('reverbe'), cle = 'seb-reverbe-sologyro';
+  if (rv) {
+    try { const v = localStorage.getItem(cle); if (v !== null && isFinite(+v)) rv.value = Math.max(0, Math.min(100, +v)); } catch (e) {}
+    const maj = () => { sons.reverbe(rv.value / 100); document.getElementById('vreverbe').textContent = rv.value + ' %'; };
+    rv.oninput = () => { maj(); try { localStorage.setItem(cle, rv.value); } catch (e) {} };
+    maj();
+  }
+}
 
 // Bips de l'apprentissage (on joue sans regarder l'écran) : 1 bip l'écoute commence · un petit bip aigu à chaque coup compté · 2 bips geste enregistré · 3 bips montants terminé
 function bip(frequence = 880, debut = 0, duree = 0.09) {
