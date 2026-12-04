@@ -76,12 +76,13 @@
   <button id="enregistrement" class="secondaire">Envoyer l'enregistrement</button>
   <label>Sensibilité <input type="range" id="seuil" min="0" max="100" step="1"> <span id="vseuil"></span></label>
   <label>Réverbe <input type="range" id="reverbe" min="0" max="100" step="1" value="25"> <span id="vreverbe">25 %</span></label>
+  <label>Salle <select id="room"><option value="salle">Salle de musique de chambre</option><option value="concert">Salle de concert</option><option value="theatre">Théâtre d'été</option></select></label>
   <button id="noir" class="secondaire">Écran noir verrouillé (appui long 2 s pour revenir)</button>
 </div>
 
 <div id="sonCoupe" hidden>Son coupé par l'iPhone : touche l'écran pour le réactiver</div>
 <div id="ecranNoir" hidden><div id="indiceNoir">appui long 2 s pour revenir</div></div>
-<footer class="cartouche">SEB-SOLOGYRO-BATTERIE · Sébastien Gay · Octobre 2026 · <a href="https://github.com/SEB102/seb-sologyro-batterie#readme" target="_blank" rel="noopener">Mode d'emploi</a> · <a href="https://github.com/SEB102/seb-sologyro-batterie/blob/main/LICENSE" target="_blank" rel="noopener">Licence CC BY-NC 4.0</a></footer>
+<footer class="cartouche">SEB-SOLOGYRO-BATTERIE · Sébastien Gay · Octobre 2026 · <a href="https://github.com/SEB102/seb-sologyro-batterie#readme" target="_blank" rel="noopener">Mode d'emploi</a> · <a href="https://github.com/SEB102/seb-sologyro-batterie/blob/main/LICENSE" target="_blank" rel="noopener">Licence CC BY-NC 4.0</a><br>Salles de réverbération : <a href="https://zenodo.org/records/4007388" target="_blank" rel="noopener">Detmold Spatial Room Impulse Responses</a> (Université de musique de Detmold, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a> ; extraits raccourcis et rééchantillonnés)</footer>
 <div id="version" style="font-size:11px;color:#555">version 2026-10-25e</div>
 <script>
 // Toute erreur s'affiche à l'écran (pas de console sur un téléphone)
@@ -90,7 +91,7 @@ window.onerror = (msg, src, ligne) => montrerErreur(`${msg} (${(src || '').split
 window.onunhandledrejection = (e) => montrerErreur(e.reason && e.reason.message || e.reason);
 </script>
 <script src="detecteur.js?v=20261023ad"></script>
-<script src="sons.js?v=20261204b"></script>
+<script src="sons.js?v=20261204c"></script>
 <script src="gestes.js?v=20261023ad"></script>
 <script src="apprentissage.js?v=20261023ad"></script>
 <script src="gestes-defaut.js?v=20261023ad"></script>
@@ -117,6 +118,12 @@ const sons = creerSons(ctx);
     const maj = () => { sons.reverbe(rv.value / 100); document.getElementById('vreverbe').textContent = rv.value + ' %'; };
     rv.oninput = () => { maj(); try { localStorage.setItem(cle, rv.value); } catch (e) {} };
     maj();
+  }
+  const sl = document.getElementById('room');
+  if (sl) {
+    try { const s = localStorage.getItem('seb-salle'); if (s && sl.querySelector('option[value="' + s + '"]')) sl.value = s; } catch (e) {}
+    sl.onchange = () => { sons.salle(sl.value); try { localStorage.setItem('seb-salle', sl.value); } catch (e) {} };
+    sons.salle(sl.value);
   }
 }
 
